@@ -2,54 +2,53 @@
 window.LUMIPULSE_PAPER_LIBRARY = {
   "domains": [
     {
-      "id": "multimodal-embodied",
-      "name": "多模态大模型与具身智能",
-      "caption": "MULTIMODAL / EMBODIED",
-      "description": "关注多模态理解与生成，以及模型如何感知、决策并在真实或模拟环境中行动。",
+      "id": "ai4s",
+      "name": "AI4S",
+      "caption": "AI for Science",
+      "description": "关注医学大模型、EEG／类脑信号建模与生物医药数据中的计算、统计和学习方法。",
+      "topics": [
+        {
+          "id": "medical-llm",
+          "name": "医学大模型"
+        },
+        {
+          "id": "eeg",
+          "name": "EEG／类脑"
+        },
+        {
+          "id": "biomedical-data",
+          "name": "生物医药数据学"
+        }
+      ],
+      "readingGroup": "primary"
+    },
+    {
+      "id": "rsi-self-evolution",
+      "name": "RSI 与自进化系统",
+      "caption": "RSI / Self-evolving systems",
+      "description": "关注系统如何提出、验证并继承自身改进，及其在持续演化中的能力与可靠性。",
       "readingGroup": "primary"
     },
     {
       "id": "physics-world-model",
       "name": "物理仿真与世界模型",
-      "caption": "SIMULATION / WORLD MODELS",
-      "description": "关注物理过程的模拟、环境动力学的学习，以及对行动后果的预测。",
+      "caption": "Real2sim2real / World models",
+      "description": "关注现实到模拟、再回到现实的建模、物理仿真与世界模型。",
       "readingGroup": "primary"
     },
     {
-      "id": "ai4s",
-      "name": "AI4S",
-      "caption": "SCIENCE / AI FOR AI",
-      "description": "从科学应用到 AI 自身改进，按具体问题继续细分。",
-      "topics": [
-        {
-          "id": "virtual-cell",
-          "name": "虚拟细胞"
-        },
-        {
-          "id": "eeg",
-          "name": "脑电"
-        },
-        {
-          "id": "medical-imaging",
-          "name": "医学影像"
-        },
-        {
-          "id": "protein-enzyme",
-          "name": "蛋白质与酶"
-        },
-        {
-          "id": "rsi-ai4ai",
-          "name": "RSI（AI4AI）"
-        }
-      ],
-      "readingGroup": "primary"
+      "id": "multimodal-embodied",
+      "name": "多模态大模型与具身智能",
+      "caption": "MULTIMODAL / EMBODIED",
+      "description": "关注多模态理解与生成，以及模型如何感知、决策并在真实或模拟环境中行动。",
+      "readingGroup": "explore"
     },
     {
       "id": "agent",
       "name": "Agent",
       "caption": "AGENTS / TOOL USE",
       "description": "关注智能体如何调用工具、规划步骤、协作并完成任务。",
-      "readingGroup": "primary"
+      "readingGroup": "explore"
     },
     {
       "id": "computer-vision",
@@ -92,8 +91,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "dafi",
       "title": "From Input to Output: A Flexible Agent for Dual-End Interpretation of Sparse Autoencoder Features",
       "shortTitle": "DAFI：从输入、输出到功能联系的 SAE 特征解释",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -112,8 +110,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "last-ai-built-by-humans",
       "title": "The Last AI Built by Humans: Toward Genuine Recursive Self-Improvement",
       "shortTitle": "The Last AI Built by Humans：RSI 的总览论文",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -130,8 +127,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "dream-rsi",
       "title": "Dream-RSI: Recursive Self-Improvement through Evolving Worlds",
       "shortTitle": "Dream-RSI：用历史发现树改进探索策略",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -150,8 +146,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "sol-pi",
       "title": "SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness",
       "shortTitle": "SoL-Pi：把 Agent 改进本身做成可验证的研究",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -170,8 +165,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "godel-agent",
       "title": "Gödel Agent: A Self-Referential Agent Framework for Recursively Self-Improvement",
       "shortTitle": "Gödel Agent：自指的关键是改进器也进入可修改范围",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2025",
       "venue": "ACL",
       "tags": [
@@ -190,8 +184,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "stop",
       "title": "Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation",
       "shortTitle": "STOP：通过下游表现优化改进器",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2024",
       "venue": "COLM",
       "tags": [
@@ -210,8 +203,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "metaskill-evolve",
       "title": "MetaSkill-Evolve: Recursive Self-Improvement of LLM Agents via Two-Timescale Meta-Skill Evolution",
       "shortTitle": "MetaSkill-Evolve：快改任务技能，慢改“怎样改技能”",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -229,8 +221,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "skillopt",
       "title": "SkillOpt: Executive Strategy for Self-Evolving Agent Skills",
       "shortTitle": "SkillOpt：用受控文本更新训练紧凑领域技能",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -248,8 +239,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "alphaevolve",
       "title": "AlphaEvolve: A Coding Agent for Scientific and Algorithmic Discovery",
       "shortTitle": "AlphaEvolve：程序谱系、搜索器演化与机制消融",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2025",
       "venue": "arXiv",
       "tags": [
@@ -267,8 +257,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "aide2",
       "title": "Recursive Self-Improvement of AI Research Agents",
       "shortTitle": "AIDE²：最直接的端到端实证之一",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -286,8 +275,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "explorationbench",
       "title": "ExplorationBench: Measuring AI Systems’ Exploration in Verifiable Alien Worlds",
       "shortTitle": "ExplorationBench：区分主动选证据、发现规则与实际使用",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -305,8 +293,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "discopop",
       "title": "Discovering Preference Optimization Algorithms with and for Large Language Models",
       "shortTitle": "DiscoPOP：偏好优化损失函数的自动发现与验证",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2024",
       "venue": "NeurIPS",
       "tags": [
@@ -323,8 +310,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "promptbreeder",
       "title": "Promptbreeder: Self-Referential Self-Improvement via Prompt Evolution",
       "shortTitle": "Promptbreeder：任务提示与修改规则的共同演化",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2024",
       "venue": "ICML",
       "tags": [
@@ -341,8 +327,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "harnesslens",
       "title": "Verify Smarter, Evolve Further: Efficient Harness Evolution through Behavior-Aware Verification",
       "shortTitle": "HarnessLens：按修改选择验证任务，并要求可归因证据",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
@@ -360,8 +345,7 @@ window.LUMIPULSE_PAPER_LIBRARY = {
       "id": "ai4ai-bench",
       "title": "AI4AI-Bench",
       "shortTitle": "AI4AI-Bench：检验 Agent 能否改进训练方法",
-      "domain": "ai4s",
-      "topic": "rsi-ai4ai",
+      "domain": "rsi-self-evolution",
       "year": "2026",
       "venue": "arXiv",
       "tags": [
