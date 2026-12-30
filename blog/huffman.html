@@ -1,0 +1,629 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>哈夫曼编码 · 压缩域检索 · 光脉</title><style>
+*{box-sizing:border-box}body{max-width:920px;padding:0 5%;margin:32px auto 80px;background:#f1e9dc;color:#302c28;font:17px/1.85 Georgia,SimSun,serif}a,h2,label{color:#183f62}nav{display:flex;justify-content:space-between;border-bottom:1px solid #b9aa95;padding-bottom:18px}h1{font-size:clamp(30px,5vw,52px);font-weight:400;margin:35px 0 12px;line-height:1.3}h2{font-weight:400;font-size:25px;border-top:1px solid #c9bba7;padding-top:16px}button,input,textarea{background:#fbf6ec;padding:11px;font:16px system-ui;border:1px solid #baa990;max-width:100%;color:inherit}input{display:block;width:100%}textarea{width:100%}button{cursor:pointer;background:#183f62;color:white}button:hover{background:#265c7d}form{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:22px 0}label{flex:1;min-width:128px}small{display:block;font-size:14px;color:#655849}b{color:#183f62}output,code{display:block;overflow-wrap:anywhere}code{max-height:340px;overflow:auto;background:#fbf6ec;padding:12px;white-space:pre-wrap;tab-size:4}summary{cursor:pointer}p{margin:12px 0}#route p{border-left:3px solid #ab8143;padding-left:16px}table{width:100%;text-align:left}td{border-bottom:1px solid #d0c2ac;overflow-wrap:anywhere}</style><nav><a href="../index.html#project">← 光脉 · Project</a><a href="../index.html#profile">Irene Xie</a></nav><h1>哈夫曼编码 · 压缩域检索</h1><small>数据结构课程实验　/　C11 · LLVM-MinGW</small><p>先根据字节频率构造前缀码，再把检索词转换为比特序列。KMP 在压缩流上匹配，Report 检查码字边界。匹配成功后回退到最长相等前后缀，以保留重叠结果。</p>
+<details open><summary>核心代码 · 压缩流检索 · KMP</summary><pre><code>void KMP(const Archive *a, const Byte *P, size_t m, MatchContext *q) {
+    size_t *pi = space(m, sizeof(size_t));
+    for (size_t i = 1, j = 0; i &lt; m; i++) {
+        while (j &amp;&amp; P[j] != P[i])
+            j = pi[j - 1];
+        if (P[j] == P[i])
+            j++;
+        pi[i] = j;
+    }
+    for (size_t i = 0, j = 0; i &lt; a-&gt;bit_count; i++) {
+        unsigned x = B(i);
+        for (;;) {
+            comparisons++;
+            if (P[j] == x) {
+                j++;
+                break;
+            }
+            if (!j)
+                break;
+            j = pi[j - 1];
+        }
+        if (j == m) {
+            Report(q, i + 1 - m);
+            j = pi[j - 1];
+        }
+    }
+    free(pi);
+}</code></pre>
+<a href="huff.c.txt" download="huff.c">下载完整 huff.c ↓</a>　demo.txt 保存为 UTF-8 无 BOM，内容为 BANANA BANDANA，不带换行。输出文件名须未被占用。</details>
+<details><summary>在线阅读完整源码 · huff.c</summary><pre><code>
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#ifdef _WIN32
+#include &lt;windows.h&gt;
+#endif
+#define MAGIC &quot;HUF3BIT1&quot;
+typedef unsigned char Byte;
+static size_t comparisons;
+void check(int ok, const char *msg) {
+    if (!ok) {
+        fprintf(stderr, &quot;%s\n&quot;, msg);
+        exit(1);
+    }
+}
+void *space(size_t n, size_t unit) {
+    check(n &lt; SIZE_MAX / unit, &quot;长度溢出&quot;);
+    void *p = calloc(n + 1, unit);
+    check(p != NULL, &quot;内存不足&quot;);
+    return p;
+}
+unsigned bit_at(const Byte *v, size_t p) { return (v[p / 8] &gt;&gt; (7 - p % 8)) &amp; 1; }
+void write_number(FILE *f, uint64_t x, int n) {
+    while (n--) {
+        fputc(x &amp; 255, f);
+        x &gt;&gt;= 8;
+    }
+}
+uint64_t read_number(const uint8_t *p, int n) {
+    uint64_t x = 0;
+    for (int i = 0; i &lt; n; i++)
+        x |= (uint64_t)p[i] &lt;&lt; (8 * i);
+    return x;
+}
+void count_freq(const unsigned char raw[], size_t n, uint64_t freq[256]) {
+    size_t i;
+    memset(freq, 0, 256 * sizeof *freq);
+    for (i = 0; i &lt; n; ++i) {
+        ++freq[raw[i]];
+    }
+}
+typedef struct {
+    uint64_t freq[256];
+    char code[256][256];
+    unsigned int len[256];
+} Codebook;
+typedef struct {
+    uint64_t weight;
+    int active;
+    unsigned char member[256];
+} Group;
+int Min(Group g[], int skip) {
+    int k = -1;
+    for (int i = 0; i &lt; 256; i++) {
+        if (i == skip || !g[i].active)
+            continue;
+        if (k &lt; 0 || g[i].weight &lt; g[k].weight)
+            k = i;
+    }
+    return k;
+}
+void Prefix(Codebook *b, Group *g, char x) {
+    for (int i = 0; i &lt; 256; i++) {
+        if (!g-&gt;member[i])
+            continue;
+        char *s = b-&gt;code[i];
+        unsigned n = b-&gt;len[i];
+        memmove(s + 1, s, n + 1);
+        s[0] = x;
+        b-&gt;len[i]++;
+    }
+}
+void Join(Group g[], int a, int b) {
+    for (int i = 0; i &lt; 256; i++)
+        g[a].member[i] |= g[b].member[i];
+    g[a].weight += g[b].weight;
+    g[b].active = 0;
+}
+
+int Init(Group g[], Codebook *b) {
+    int n = 0;
+    memset(g, 0, 256 * sizeof(*g));
+    memset(b-&gt;code, 0, sizeof b-&gt;code);
+    memset(b-&gt;len, 0, sizeof b-&gt;len);
+    for (int i = 0; i &lt; 256; i++) {
+        if (!b-&gt;freq[i]) continue;
+        g[i].weight = b-&gt;freq[i];
+        g[i].active = g[i].member[i] = 1;
+        n++;
+    }
+    return n;
+}
+/* 合并分组时向码字左端补位，同频时先选下标较小的组。 */
+void Codes(Codebook *b) {
+    Group g[256];
+    int n = Init(g, b);
+    while (n &gt; 1) {
+        int a = Min(g, -1), c = Min(g, a);
+        Prefix(b, &amp;g[a], &#x27;0&#x27;);
+        Prefix(b, &amp;g[c], &#x27;1&#x27;);
+        Join(g, a, c);
+        n--;
+    }
+    for (int i = 0; i &lt; 256; i++)
+        if (b-&gt;freq[i] &amp;&amp; !b-&gt;len[i])
+            Prefix(b, &amp;g[i], &#x27;0&#x27;);
+}
+size_t Pack(const uint8_t *s, size_t n, Codebook *b, uint8_t *out) {
+    size_t p = 0;
+    for (size_t i = 0; i &lt; n; i++) {
+        unsigned c = s[i], j;
+        for (j = 0; j &lt; b-&gt;len[c]; j++) {
+            if (b-&gt;code[c][j] == &#x27;1&#x27;)
+                out[p / 8] |= 1u &lt;&lt; (7 - p % 8);
+            p++;
+        }
+    }
+    return p;
+}
+void Save(FILE *f, Codebook *b, uint64_t h[], const uint8_t *out) {
+    fwrite(MAGIC, 1, 8, f);
+    write_number(f, h[0], 8);
+    write_number(f, h[1], 8);
+    write_number(f, h[2], 2);
+    for (int c = 0; c &lt; 256; c++) {
+        if (!b-&gt;freq[c])
+            continue;
+        fputc(c, f);
+        write_number(f, b-&gt;freq[c], 8);
+    }
+    fwrite(out, 1, (h[1] + 7) / 8, f);
+}
+void Ratio(size_t n, size_t z) {
+    if (n == 0) {
+        puts(&quot;ratio=N/A&quot;);
+        return;
+    }
+    double r = (double)z / n;
+    printf(&quot;ratio=%.2f%%\n&quot;, 100 * r);
+    printf(&quot;saved=%.2f%%\n&quot;, 100 * (1 - r));
+}
+double average_len(const Codebook *b) {
+    uint64_t n = 0, bits = 0;
+    for (int c = 0; c &lt; 256; c++) {
+        n += b-&gt;freq[c];
+        bits += b-&gt;freq[c] * b-&gt;len[c];
+    }
+    return n ? (double)bits / n : 0.0;
+}
+typedef struct {
+    unsigned char *file;
+    const unsigned char *payload;
+    size_t file_size, original_size, bit_count;
+    Codebook book;
+} Archive;
+typedef struct {
+    const Archive *a;
+    const size_t *boundary;
+    size_t raw_length, bit_length;
+    size_t cursor, matches;
+    int whole_word;
+} MatchContext;
+
+FILE *open_file(const char *name, const char *mode) {
+    FILE *f = fopen(name, mode);
+    if (!f) {
+        perror(name);
+        exit(1);
+    }
+    return f;
+}
+void finish(FILE *f) {
+    int bad = ferror(f);
+    check(!fclose(f) &amp;&amp; !bad, &quot;文件读写失败&quot;);
+}
+Byte *read_all(const char *name, size_t *n) {
+    FILE *f = open_file(name, &quot;rb&quot;);
+    check(!fseek(f, 0, SEEK_END), &quot;无法定位&quot;);
+    long len = ftell(f);
+    check(len &gt;= 0 &amp;&amp; (uint64_t)len &lt; (SIZE_MAX - 8) / 256, &quot;文件过大&quot;);
+    *n = (size_t)len;
+    rewind(f);
+    Byte *p = space(*n, 1);
+    check(fread(p, 1, *n, f) == *n, &quot;读取失败&quot;);
+    finish(f);
+    return p;
+}
+size_t bits(Codebook *b, size_t *k) {
+    size_t t = 0;
+    *k = 0;
+    for (int i = 0; i &lt; 256; i++)
+        if (b-&gt;freq[i]) {
+            t += b-&gt;freq[i] * b-&gt;len[i];
+            (*k)++;
+        }
+    return t;
+}
+void compress_file(const char *src, const char *dst) {
+    size_t n, k;
+    Byte *raw = read_all(src, &amp;n);
+    Codebook b = {0};
+    count_freq(raw, n, b.freq);
+    Codes(&amp;b);
+    puts(&quot;字节(十六进制) 频次 哈夫曼编码&quot;);
+    for (int c = 0; c &lt; 256; c++)
+        if (b.freq[c])
+            printf(&quot;%02X %llu %s\n&quot;, (unsigned)c, (unsigned long long)b.freq[c], b.code[c]);
+    size_t t = bits(&amp;b, &amp;k);
+    Byte *out = space((t + 7) / 8, 1);
+    uint64_t h[] = {n, Pack(raw, n, &amp;b, out), k};
+    FILE *f = open_file(dst, &quot;wbx&quot;);
+    Save(f, &amp;b, h, out);
+    finish(f);
+    printf(&quot;original=%zu bits=%zu kinds=%zu average=%.4f\n&quot;, n, t, k, average_len(&amp;b));
+    Ratio(n, 26 + 9 * k + (t + 7) / 8);
+    free(raw);
+    free(out);
+}
+const uint8_t *Head(const uint8_t *p, Codebook *b, uint64_t h[]) {
+    h[0] = read_number(p + 8, 8);
+    h[1] = read_number(p + 16, 8);
+    h[2] = read_number(p + 24, 2);
+    memset(b, 0, sizeof(*b));
+    p += 26;
+    for (unsigned i = 0; i &lt; h[2]; i++, p += 9)
+        b-&gt;freq[p[0]] = read_number(p + 1, 8);
+    Codes(b);
+    return p;
+}
+
+void Load(Archive *a, const char *name) {
+    uint64_t h[3];
+    a-&gt;file = read_all(name, &amp;a-&gt;file_size);
+    const Byte *p = a-&gt;file;
+    check(a-&gt;file_size &gt;= 26 &amp;&amp; !memcmp(p, MAGIC, 8), &quot;文件头错误&quot;);
+    /* 在 Head 按偏移读取之前，先确认频次表和载荷没有越界。 */
+    uint64_t n = read_number(p + 8, 8), t = read_number(p + 16, 8), k = read_number(p + 24, 2);
+    check(n &lt; (SIZE_MAX - 8) / 256 &amp;&amp; t &lt;= 255 * n &amp;&amp; k &lt;= 256, &quot;长度错误&quot;);
+    check(a-&gt;file_size == 26 + 9 * k + (t + 7) / 8, &quot;文件长度错误&quot;);
+    uint64_t left = n;
+    Byte seen[256] = {0};
+    for (size_t i = 0; i &lt; k; i++) {
+        const Byte *entry = p + 26 + 9 * i;
+        uint64_t w = read_number(entry + 1, 8);
+        check(w &amp;&amp; w &lt;= left &amp;&amp; !seen[*entry], &quot;频次错误&quot;);
+        seen[*entry] = 1;
+        left -= w;
+    }
+    check(!left, &quot;频次总和错误&quot;);
+    a-&gt;payload = Head(p, &amp;a-&gt;book, h);
+    a-&gt;original_size = h[0];
+    a-&gt;bit_count = h[1];
+    size_t kinds;
+    check(bits(&amp;a-&gt;book, &amp;kinds) == h[1] &amp;&amp; kinds == h[2], &quot;码表错误&quot;);
+}
+int Next(const Codebook *b, const uint8_t *v, size_t t, size_t p, size_t *q) {
+    for (int c = 0; c &lt; 256; c++) {
+        unsigned j = 0, n = b-&gt;len[c];
+        const char *s = b-&gt;code[c];
+        if (!n || n &gt; t - p)
+            continue;
+        while (j &lt; n &amp;&amp; bit_at(v, p + j) == (unsigned)(s[j] - &#x27;0&#x27;))
+            ++j;
+        if (j == n) {
+            *q = p + n;
+            return c;
+        }
+    }
+    return -1;
+}
+
+int next_symbol(const Archive *a, size_t p, size_t *q) {
+    return Next(&amp;a-&gt;book, a-&gt;payload, a-&gt;bit_count, p, q);
+}
+int Restore(FILE *f, Codebook *b, const uint8_t *v, size_t n, size_t t) {
+    size_t p = 0;
+    for (size_t i = 0; i &lt; n; i++) {
+        int c = Next(b, v, t, p, &amp;p);
+        if (c &lt; 0) return 0;
+        if (fputc(c, f) == EOF) return 0;
+    }
+    return p == t;
+}
+
+void restore_file(Archive *a, const char *src, const char *dst) {
+    FILE *f = open_file(dst, &quot;wbx&quot;);
+    int ok = Restore(f, &amp;a-&gt;book, a-&gt;payload, a-&gt;original_size, a-&gt;bit_count);
+    finish(f);
+    check(ok, &quot;解码失败&quot;);
+    if (src) {
+        size_t n, m;
+        Byte *raw = read_all(src, &amp;n);
+        Byte *copy = read_all(dst, &amp;m);
+        check(n == m &amp;&amp; !memcmp(raw, copy, n), &quot;还原不一致&quot;);
+        free(raw);
+        free(copy);
+    }
+    puts(&quot;restore=OK&quot;);
+}
+int letter(int c) { return (c &gt;= &#x27;a&#x27; &amp;&amp; c &lt;= &#x27;z&#x27;) || (c &gt;= &#x27;A&#x27; &amp;&amp; c &lt;= &#x27;Z&#x27;); }
+int letter_at(const Archive *a, const size_t *b, size_t i) {
+    size_t q;
+    return letter(next_symbol(a, b[i], &amp;q));
+}
+size_t Encode(const unsigned char w[], const Codebook *b, unsigned char P[]) {
+    size_t m = 0;
+    for (size_t i = 0; w[i]; ++i) {
+        unsigned c = w[i];
+        if (!b-&gt;len[c])
+            return 0;
+        for (unsigned j = 0; j &lt; b-&gt;len[c]; ++j)
+            P[m++] = b-&gt;code[c][j] - &#x27;0&#x27;;
+    }
+    return m;
+}
+int Boundaries(const Archive *a, size_t boundary[]) {
+    size_t pos = 0;
+    for (size_t i = 0; i &lt; a-&gt;original_size; ++i) {
+        boundary[i] = pos;
+        if (next_symbol(a, pos, &amp;pos) &lt; 0)
+            return 0;
+    }
+    boundary[a-&gt;original_size] = pos;
+    return pos == a-&gt;bit_count;
+}
+int word_boundaries(const Archive *a, const size_t b[], size_t s, size_t e) {
+    return (s == 0 || !letter_at(a, b, s - 1)) &amp;&amp;
+           (e == a-&gt;original_size || !letter_at(a, b, e));
+}
+
+/* 位串相同还需检查两端码字边界，再判断英文整词。 */
+void Report(MatchContext *q, size_t p) {
+    const size_t *b = q-&gt;boundary;
+    const Archive *a = q-&gt;a;
+    size_t n = a-&gt;original_size;
+    size_t r = q-&gt;raw_length;
+    while (q-&gt;cursor &lt; n &amp;&amp; b[q-&gt;cursor] &lt; p)
+        ++q-&gt;cursor;
+    size_t s = q-&gt;cursor;
+    if (b[s] != p || r &gt; n - s)
+        return;
+    if (b[s + r] != p + q-&gt;bit_length)
+        return;
+    if (q-&gt;whole_word &amp;&amp; !word_boundaries(a, b, s, s + r))
+        return;
+    printf(&quot;position=%zu\n&quot;, s + 1);
+    ++q-&gt;matches;
+}
+#define B(k) bit_at(a-&gt;payload, (k))
+size_t Match(const Archive *a, const unsigned char P[], size_t m, size_t pos) {
+    size_t j = m;
+    while (j &amp;&amp; P[j - 1] == B(pos + j - 1))
+        --j;
+    /* 匹配的后缀之外，失配时还比较了一位。 */
+    comparisons += m - j + (j != 0);
+    return j;
+}
+void BadTable(const unsigned char P[], size_t m, size_t last[2]) {
+    last[0] = last[1] = 0;
+    for (size_t i = 0; i &lt; m; ++i)
+        last[P[i]] = i + 1;
+}
+size_t Bad(const Archive *a, const size_t L[], size_t p, size_t j) {
+    size_t b = bit_at(a-&gt;payload, p + j - 1);
+    return j &gt; L[b] ? j - L[b] : 1;
+}
+void SuffixTable(const unsigned char P[], size_t m, size_t shift[], size_t border[]) {
+    size_t i = m, j = m + 1;
+    border[m] = j;
+    while (i &gt; 0) {
+        while (j &lt;= m &amp;&amp; P[i - 1] != P[j - 1]) {
+            if (!shift[j])
+                shift[j] = j - i;
+            j = border[j];
+        }
+        --i;
+        --j;
+        border[i] = j;
+    }
+}
+void FillShift(size_t m, size_t shift[], const size_t border[]) {
+    size_t j = border[0];
+    for (size_t i = 0; i &lt;= m; ++i) {
+        if (!shift[i])
+            shift[i] = j;
+        if (i == j)
+            j = border[j];
+    }
+}
+void BM(const Archive *a, const unsigned char P[], size_t m, const size_t last[],
+        const size_t shift[], MatchContext *ctx) {
+    size_t n = a-&gt;bit_count, p = 0;
+    while (p &lt;= n - m) {
+        size_t j = Match(a, P, m, p);
+        size_t step = shift[j];
+        if (!j)
+            Report(ctx, p);
+        else {
+            size_t k = Bad(a, last, p, j);
+            if (k &gt; step)
+                step = k;
+        }
+        if (step &gt; n - m - p)
+            break;
+        p += step;
+    }
+}
+int equal(const Archive *a, const size_t b[], size_t k, unsigned char c) {
+    size_t n = b[k + 1] - b[k];
+    if (n != a-&gt;book.len[c] || !n)
+        return 0;
+    const char *s = a-&gt;book.code[c];
+    for (size_t i = 0; i &lt; n; ++i) {
+        if (B(b[k] + i) != (unsigned)(s[i] - &#x27;0&#x27;))
+            return 0;
+    }
+    return 1;
+}
+
+/* 从右向左计算每个起点能否匹配，星号可以跳过或消耗一个字节。 */
+void wildcard(MatchContext *q, const Byte *w) {
+    const Archive *a = q-&gt;a;
+    const size_t *b = q-&gt;boundary;
+    size_t n = a-&gt;original_size;
+    Byte *ok = space(n, 1);
+    for (size_t i = 0; i &lt;= n; i++)
+        ok[i] = !q-&gt;whole_word || i == n || !letter_at(a, b, i);
+    for (size_t j = strlen((const char *)w); j;) {
+        Byte c = w[--j];
+        if (c == &#x27;*&#x27;) {
+            for (size_t i = n; i; i--)
+                ok[i - 1] |= ok[i];
+        } else {
+            for (size_t i = 0; i &lt; n; i++)
+                ok[i] = ok[i + 1] &amp;&amp; (c == &#x27;?&#x27; || equal(a, b, i, c));
+            ok[n] = 0;
+        }
+    }
+    for (size_t i = 0; i &lt; n; i++)
+        if (ok[i] &amp;&amp; (!q-&gt;whole_word || !i || !letter_at(a, b, i - 1))) {
+            printf(&quot;position=%zu\n&quot;, i + 1);
+            q-&gt;matches++;
+        }
+    free(ok);
+}
+/* 补充实验，默认检索使用 BM。 */
+void KMP(const Archive *a, const Byte *P, size_t m, MatchContext *q) {
+    size_t *pi = space(m, sizeof(size_t));
+    for (size_t i = 1, j = 0; i &lt; m; i++) {
+        while (j &amp;&amp; P[j] != P[i])
+            j = pi[j - 1];
+        if (P[j] == P[i])
+            j++;
+        pi[i] = j;
+    }
+    for (size_t i = 0, j = 0; i &lt; a-&gt;bit_count; i++) {
+        unsigned x = B(i);
+        for (;;) {
+            comparisons++;
+            if (P[j] == x) {
+                j++;
+                break;
+            }
+            if (!j)
+                break;
+            j = pi[j - 1];
+        }
+        if (j == m) {
+            Report(q, i + 1 - m);
+            j = pi[j - 1];
+        }
+    }
+    free(pi);
+}
+void search(const Archive *a, const char *word, int kmp, int sub) {
+    size_t r = strlen(word), n = a-&gt;original_size;
+    check(r &amp;&amp; r &lt; (SIZE_MAX - 1) / 256, &quot;查询长度错误&quot;);
+    const Byte *w = (const Byte *)word;
+    int whole = !sub;
+    for (size_t i = 0; i &lt; r; i++)
+        if (!letter(w[i]) &amp;&amp; w[i] != &#x27;?&#x27; &amp;&amp; w[i] != &#x27;*&#x27;)
+            whole = 0;
+    size_t *b = space(n, sizeof(size_t));
+    check(Boundaries(a, b), &quot;码字错误&quot;);
+    MatchContext q = {a, b, r, 0, 0, 0, whole};
+    if (strpbrk(word, &quot;?*&quot;))
+        wildcard(&amp;q, w);
+    else {
+        Byte *P = space(255 * r, 1);
+        size_t m = q.bit_length = Encode(w, &amp;a-&gt;book, P);
+        printf(&quot;pattern_bits=%zu\n&quot;, m);
+        if (m &amp;&amp; m &lt;= a-&gt;bit_count) {
+            if (kmp)
+                KMP(a, P, m, &amp;q);
+            else {
+                size_t last[2], *shift = space(m, sizeof(size_t)),
+                                *border = space(m, sizeof(size_t));
+                BadTable(P, m, last);
+                SuffixTable(P, m, shift, border);
+                FillShift(m, shift, border);
+                BM(a, P, m, last, shift, &amp;q);
+                free(shift);
+                free(border);
+            }
+        }
+        free(P);
+    }
+    printf(&quot;matches=%zu comparisons=%zu\n&quot;, q.matches, comparisons);
+    if (!q.matches)
+        puts(&quot;检索失败&quot;);
+    free(b);
+}
+int run(int argc, char **argv) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+#endif
+    check(argc &gt;= 4, &quot;用法：程序 原文 压缩文件 查询词 [bm|kmp] [sub]，仅检索时原文填 -&quot;);
+    int decode = !strcmp(argv[1], &quot;--decode&quot;);
+    int only = decode || !strcmp(argv[1], &quot;-&quot;);
+    if (!only)
+        compress_file(argv[1], argv[2]);
+    Archive a = {0};
+    Load(&amp;a, argv[2]);
+
+    if (decode) {
+        restore_file(&amp;a, NULL, argv[3]);
+        free(a.file);
+        return 0;
+    }
+    search(&amp;a, argv[3], argc &gt; 4 &amp;&amp; !strcmp(argv[4], &quot;kmp&quot;),
+           argc &gt; 5 &amp;&amp; !strcmp(argv[5], &quot;sub&quot;));
+    if (!only) {
+        char *dst = space(strlen(argv[2]) + 5, 1);
+        strcpy(dst, argv[2]);
+        strcat(dst, &quot;.txt&quot;);
+        restore_file(&amp;a, argv[1], dst);
+        free(dst);
+    }
+    free(a.file);
+    return 0;
+}
+#ifdef _WIN32
+#include &lt;locale.h&gt;
+#endif
+
+#ifdef _WIN32
+/* 使用宽字符命令行，保留中文查询和文件名。 */
+int main(void) {
+    setlocale(LC_ALL, &quot;.UTF8&quot;);
+    int argc;
+    LPWSTR *args = CommandLineToArgvW(GetCommandLineW(), &amp;argc);
+    check(args != NULL, &quot;参数错误&quot;);
+    char **argv = space(argc, sizeof(char *));
+    for (int i = 0; i &lt; argc; i++) {
+        int n = WideCharToMultiByte(CP_UTF8, 0, args[i], -1, NULL, 0, NULL, NULL);
+        argv[i] = space(n, 1);
+        WideCharToMultiByte(CP_UTF8, 0, args[i], -1, argv[i], n, NULL, NULL);
+    }
+    int result = run(argc, argv);
+    for (int i = 0; i &lt; argc; i++)
+        free(argv[i]);
+    free(argv);
+    LocalFree(args);
+    return result;
+}
+#else
+int main(int argc, char **argv) { return run(argc, argv); }
+#endif
+</code></pre></details><h2>原程序测试</h2><div style="overflow:auto"><table><tr><th>样本 / 查询词</th><th>匹配数</th><th>BM 比较</th><th>KMP 比较</th></tr><tr><td>BANANA BANDANA / ANA</td><td>3</td><td>30</td><td>37</td></tr><tr><td>北京地铁，北京地铁。 / 地铁</td><td>2</td><td>71</td><td>141</td></tr><tr><td>AAAAAA / AAA</td><td>4</td><td>12</td><td>6</td></tr><tr><td>ABCD 重复 1024 次 / BCD</td><td>1024</td><td>11,260</td><td>11,263</td></tr></table></div><small>两种算法的匹配位置一致，8 次解压均与输入逐字节一致。14 字节英文样本写入码表后占 75 字节，而 4,096 字节重复样本压缩到 1,086 字节。比较次数按原程序计数，不能直接换算为运行时间。</small>
+<p><a href="verify.py.txt" download="verify.py">下载自动测试脚本 ↓</a></p><small>将脚本与本页源码放在同一目录，在已安装 Python 3 和 LLVM-MinGW 的 Windows 环境中运行 python verify.py huffman。</small><details><summary>复现方法 · Windows / MinGW</summary><code>gcc -std=c11 -O2 huff.c -o huff -lshell32
+./huff demo.txt sample.huf ANA bm sub
+./huff - sample.huf ANA kmp sub</code></details>
+<h2>网页演示 · 编码与解码</h2><small>以下为独立的 JavaScript 演示，上方测试数据来自 C 程序。</small><p>把文字转成 UTF-8 字节，每次合并频率最低的两个节点。沿左枝写 0，沿右枝写 1，从树根到叶子的路径就是这个字节的编码。</p>
+<label for="input">试试重复文本、中文或表情符号</label><textarea id="input" rows="3" maxlength="2000">BANANA BANDANA</textarea><button id="go">编码并解码</button>
+<output id="stats" aria-live="polite"></output><h2>压缩后的比特流</h2><code id="bits"></code><h2>解码核对</h2><code id="decoded"></code><small>只比较有效载荷，不含码表、文件头和字节填充。短文本保存成文件后可能更大。</small>
+<h2>前缀码表</h2><table><thead><tr><th>字节 HEX</th><th>出现次数</th><th>编码</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const $=id=>document.getElementById(id);
+function run(){
+ const text=$('input').value,bytes=new TextEncoder().encode(text),freq=new Map(),codes=new Map();
+ for(const id of ['rows','bits','decoded','stats'])$(id).replaceChildren();
+ if(!bytes.length){$('stats').textContent='请输入至少一个字符。';return}
+ for(const b of bytes)freq.set(b,(freq.get(b)||0)+1);
+ const q=[...freq].map(([b,n])=>({b,n}));
+ while(q.length>1){q.sort((a,b)=>a.n-b.n);const [l,r]=q.splice(0,2);q.push({l,r,n:l.n+r.n})}
+ function walk(node,path){if(node.b!==undefined){codes.set(node.b,path||'0');return}walk(node.l,path+'0');walk(node.r,path+'1')}
+ const root=q[0];walk(root,'');
+ const bits=Array.from(bytes,b=>codes.get(b)).join(''),out=[];let node=root;
+ for(const bit of bits){if(root.b===undefined)node=bit==='0'?node.l:node.r;if(node.b!==undefined){out.push(node.b);node=root}}
+ const decoded=new TextDecoder('utf-8',{ignoreBOM:true}).decode(new Uint8Array(out));
+ $('bits').textContent=bits;$('decoded').textContent=decoded;
+ $('stats').textContent=bytes.length*8+' bit → '+bits.length+' bit · 原大小的 '+(bits.length*100/(bytes.length*8)).toFixed(1)+'% · '+(decoded===text?'逐字核对一致':'核对失败');
+ for(const [b,n] of [...freq].sort((a,b)=>b[1]-a[1])){const row=$('rows').insertRow();for(const x of [b.toString(16).padStart(2,'0').toUpperCase(),n,codes.get(b)])row.insertCell().textContent=x}
+}
+$('go').onclick=run;$('input').oninput=run;run()
+</script>

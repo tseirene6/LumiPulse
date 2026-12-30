@@ -128,7 +128,7 @@
     source.href = paper.url;
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
-    source.textContent = '论文原文 ↗';
+    source.textContent = '原始资料 ↗';
     links.append(source);
     if (paper.codeUrl) {
       const code = document.createElement('a');
@@ -144,8 +144,8 @@
     notes.append(
       summaryBlock('它在解决什么', paper.question),
       summaryBlock('核心想法', paper.coreIdea),
-      summaryBlock('主要实验', paper.experiment),
-      summaryBlock('我想借鉴什么', paper.takeaway)
+      summaryBlock('实验与核对要点', paper.experiment),
+      summaryBlock('判断与待核问题', paper.takeaway)
     );
     details.append(notes);
     article.append(trigger, details);

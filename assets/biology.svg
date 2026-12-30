@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 108" role="img" aria-labelledby="t">
+<title id="t">第33届全国中学生生物学奥林匹克竞赛 · 2024</title>
+<desc>依据华南师范大学附属中学开幕式报道中的赛事标志重绘 https://www.hsfz.net.cn/index.php/list_96/4725.html</desc>
+<defs>
+<linearGradient id="b" x2=".3" y2="1"><stop stop-color="#579ceb"/><stop offset="1" stop-color="#3f47b7"/></linearGradient>
+<linearGradient id="r" x2=".4" y2="1"><stop stop-color="#fb8b91"/><stop offset="1" stop-color="#fc285c"/></linearGradient>
+<linearGradient id="p" x2="0" y2="1"><stop stop-color="#4748bb"/><stop offset=".55" stop-color="#c02c95"/><stop offset="1" stop-color="#ff505e"/></linearGradient>
+</defs>
+<path fill="url(#b)" d="M38 2Q93 18 37 28L17 35Q6 32 20 30Q70 19 38 2Z"/>
+<path fill="url(#p)" d="M24 61Q108 85 24 103Q87 82 21 64Z"/>
+<path fill="url(#b)" d="M15 34Q100 51 31 70L27 69Q72 52 15 38Z"/>
+<path fill="url(#r)" d="M34 28Q115 50 18 64Q8 62 23 59Q83 44 30 30Z"/>
+<path d="M21 34L45 39M27 32L40 35M32 40L48 43M39 45L49 47M38 55L51 54M28 60L51 57M25 63L46 61M29 66L41 65" stroke="#bd4b92" stroke-width="1.4"/>
+<g fill="#252434" font-family="Arial,sans-serif" font-weight="900"><text x="2" y="75" font-size="12">33<tspan dy="-4" font-size="6">rd</tspan></text><text x="2" y="88" font-size="12" textLength="31" lengthAdjust="spacingAndGlyphs">CNBO</text><text x="34" y="88" font-size="6">2024</text></g>
+</svg>

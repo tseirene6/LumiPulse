@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#002fa7">
-  <meta name="description" content="LumiPulse 光脉：paper · blog · project · horizon">
-  <title>LumiPulse · 光脉</title>
+  <meta name="description" content="谢金希 Irene Xie，北京邮电大学智能医学工程本科生。医学人工智能、视觉生成与模型评测。">
+  <title>谢金希 · Irene Xie | LumiPulse</title>
   <style>
 /* Hallmark · shape: Personal anthology · genre: editorial · theme: Specimen (brand adapted) · redesign: full · hero: letter and moon · nav: contents · footer: colophon · imagery: existing moon · signature: Irene bird · axes: light/roman-serif/cool · posture: restrained · contrast: checked by tokens · fold: pending · v2.0.0 */
 /* Hallmark · pre-emit critique: retained material and wiring; weakest: long hero, moved full story into native disclosure */
@@ -46,13 +46,67 @@
     .intro .intro-motto{margin-top:24px;color:var(--blue)}
 </style>
 <link rel="stylesheet" href="editorial.css?v=egypt-1">
+<link rel="stylesheet" href="assets/profile.css?v=academic3">
 </head>
 <body>
-  <header class="site-header">
+  <script>
+    function showProfileView() {
+      const anchor = location.hash.slice(1);
+      document.body.classList.toggle('profile-view', !anchor || ['profile','research','background','notes'].includes(anchor));
+      requestAnimationFrame(() => document.getElementById(anchor || 'profile')?.scrollIntoView({behavior:'instant'}));
+    }
+    showProfileView();
+    window.addEventListener('hashchange',showProfileView);
+  </script>
+  <div id="profile">
+    <nav aria-label="个人主页">
+      <a class="lp-logo" href="#profile"><svg width="40" height="25" viewBox="0 0 40 25" aria-hidden="true"><path d="M0 14H9L13 9L17 22L23 3L27 17L31 12H40" fill="none" stroke="currentColor" stroke-width="2"/></svg>LumiPulse · 光脉</a>
+      <a href="#research">研究经历</a><a href="#background">学术背景</a><a href="#notes">研究设想</a><a href="#archive">光脉手记 ↗</a>
+    </nav>
+    <header>
+      <div class="lp-photo"><img src="assets/irene.jpg" width="1706" height="1279" alt="谢金希在上海外滩"></div>
+      <div><h1>谢金希 <i>Irene Xie</i></h1>
+      <strong>北京邮电大学 · 智能医学工程本科生</strong></div>
+      <div class="lp-intro"><p>我关注 AI for Science（AI4S）、递归自我改进（RSI）系统、物理仿真与世界模型。此前做过心脏医学影像分割与视觉生成研究，目前参与医学科研智能体的评测基准设计，研究多轮迭代带来的改进能否在新任务上复现。</p>
+      <p>我也喜欢把科研中反复用到的方法整理成可复用的工具。我在 GitHub 分享<a href="https://takamatsu-hikaru.github.io/AI-Research-Guide/zh/irene-workflow.html">自动化文献阅读与笔记工作流</a>，并参与了<a href="https://takamatsu-hikaru.github.io/AI-Research-Guide/zh/">《AI 科研入门指南》</a>中 AI4S 部分的编写。</p></div>
+      <div class="lp-links"><a href="https://github.com/tseirene6">GitHub ↗</a><a href="#paper">论文库</a><a href="#blog">博客</a><a href="#project">代码与实验</a><a href="#horizon">课程与访谈</a></div>
+    </header>
+    <section id="research"><h2>Research <small>研究经历与项目</small></h2>
+      <article><aside><img src="assets/ntu.png" alt="新加坡南洋理工大学">合作研究 · 进行中</aside><div><h3>医学人工智能中的自我改进与评测</h3>
+      <p>与新加坡南洋理工大学（NTU）团队合作，参与医学科研任务的评测基准设计与实验调试。研究关注相同计算预算下不同迭代策略的表现，以及评测结果在重复实验中的稳定性。</p></div></article>
+      <article><aside><img src="assets/bupt.png" alt="北京邮电大学">校内研究</aside><div><h3>视觉生成与表征学习</h3>
+      <p>在北京邮电大学参与视觉生成研究，复现去噪扩散概率模型（DDPM）。在此基础上，进一步学习联合嵌入预测架构（JEPA），关注视频表征对物体运动及接触时刻的编码。</p></div></article>
+      <article><aside>个人项目</aside><div><h3>LumiPulse · 心脏医学影像分割</h3>
+      <p>采用 YOLO 定位心脏区域，结合 Attention U-Net 分割心脏结构，探索边界几何信息对分割结果的影响。独立完成数据预处理、训练与验证集划分、模型训练及结果评估。</p>
+</div></article>
+    </section>
+    <section id="background"><h2>Background <small>学术背景</small></h2>
+      <article><aside>数理与计算机基础</aside><div>熟练掌握概率论、数理统计、数据结构、信号与系统等课程的核心知识，多门核心课程成绩达到 95 分以上。熟悉机器学习、深度学习与表征学习，使用 Python、C 和 PyTorch 开展实验，并通过 LeetCode Hot 100 练习算法设计。</div></article>
+      <article><aside><img class="seal" src="assets/sjtu.svg" alt="上海交通大学校徽">2026 · 上海交通大学</aside><div><h3>第四届 AI for Science 暑期学校</h3><p>7 月 31 日至 8 月 2 日，在上海交通大学闵行校区完成全部课程，学习虚拟细胞、单细胞基础模型、蛋白质工程与生成建模。</p>
+      <details class="lp-gallery"><summary>暑校影像</summary><div><a href="assets/sjtu-ai4s.jpg"><img src="assets/sjtu-ai4s.jpg" alt="第四届 AI for Science 暑期学校现场"></a><a href="assets/sjtu-campus.jpg"><img src="assets/sjtu-campus.jpg" alt="生命科学技术学院楼"></a></div></details></div></article>
+      <article><aside><a href="https://www.hsfz.net.cn/index.php/list_96/4725.html" title="第 33 届赛事标志重绘 · 承办学校报道"><img class="seal" src="assets/biology.svg?v=2024" alt="第33届全国中学生生物学奥林匹克竞赛标志"></a>2024 · 生物学竞赛</aside><div><h3>全国中学生生物学联赛 · 山东赛区二等奖</h3>系统学习了人体及动物生理学、细胞生物学、生物化学和遗传学。</div></article>
+      <article class="lp-honors"><aside>其他荣誉</aside><div>北京邮电大学一等奖学金　·　校级三好学生　·　数学建模竞赛省级二等奖</div></article>
+    </section>
+    <section id="notes"><img class="lp-sketch" src="assets/irene-ai.jpg" alt="Irene 在电脑前写笔记的 AI 插画"><h2>Research Ideas <small>研究设想与文献调研</small></h2>
+      <div class="idea"><h3>冻结视频模型中的物理时间校准</h3>
+      <p>如果视频中只有一个物体提前落地，整体变速可能让其他物体也偏离正确时刻。我想检验冻结视频模型能否定位每个物体的时间误差，并在修正目标事件时保持其他轨迹不变。</p>
+      <a href="blog/timing.html">双球落地实验 · 解析基线 →</a>
+      <details><summary>文献调研与实验设计</summary><p>我把相关工作分为时间测量、反馈信号与生成引导三类。<a href="https://arxiv.org/abs/2512.02016">双球落体研究</a>提供了比较不同物体落地时间的方法。<a href="https://arxiv.org/abs/2611.01815">Physical Surprise</a> 提示我区分物理异常与一般视觉变化。<a href="https://arxiv.org/abs/2601.10553">WMReward</a> 则提供了用模型反馈引导生成的思路。</p><p>目前的原型使用解析真值。下一步拟固定优化变量和更新预算，比较模型反馈与物理公式反馈，同时报告目标物体的误差和其他物体新增的误差。</p></details></div>
+      <div class="idea"><h3>推荐系统中的反馈与可撤销更新</h3>
+      <p>误触和短期兴趣可能产生完全相同的点击记录。我想研究推荐系统能否利用后续反馈判断一次更新是否有益，并据此调整下一次更新的幅度。</p>
+      <a href="blog/feedback.html">偏好变化实验 · 合成日志 →</a>
+      <details><summary>文献调研与实验设计</summary><p>我将<a href="https://ijcai.org/proceedings/2025/510">测试时图适应（TTA-GREC）</a>与<a href="https://arxiv.org/abs/2008.13517">增量图学习（GraphSAIL）</a>放在一起比较，关注改变局部状态时如何保留历史信息。<a href="https://arxiv.org/abs/2611.02487">RecRSI</a> 关注推荐算法的发现，我更感兴趣的是部署后如何评估和调整更新规则。</p><p>目前用合成日志比较三种固定规则。下一步拟在按时间切分的交互记录上，检验图邻居信息能否比近期行为更准确地预测更新收益。</p></details></div>
+      <div class="lp-study"><h3>公开课学习记录</h3><a href="https://ds100.org/">UC Berkeley · Data 100</a><a href="https://github.com/nndl/nndl/tree/main/nndl-v2">邱锡鹏 · 神经网络与深度学习</a><a href="https://mit-mi.github.io/how2ai-course/spring2025/">MIT · MAS.S60 How2AI</a><a href="https://cs329z.stanford.edu/">Stanford · CS329Z</a></div>
+      <p class="lp-more"><a href="#paper">查看我整理的论文阅读笔记 →</a></p>
+    </section>
+    <footer><a href="#archive">进入光脉 · 文章与阅读记录 →</a><a href="#profile">回到顶部 ↑</a></footer>
+  </div>
+  <header class="site-header" id="archive">
     <div class="container header-inner">
       <button class="brand" id="brandFlight" type="button" aria-label="让 Irene Xie 化作飞鸟"><span class="brand-label">Irene Xie</span></button>
       <button class="menu-button" id="menuButton" aria-expanded="false" aria-controls="mainNav" aria-label="打开导航">目录</button>
       <nav class="nav" id="mainNav" aria-label="主导航">
+        <a href="#profile">个人主页</a>
         <a href="#paper">Paper</a><a href="#blog">Blog</a><a href="#project">Project</a><a href="#horizon">Horizon</a><a href="#about" class="nav-contact">关于这里</a>
       </nav>
     </div>
@@ -81,10 +135,10 @@
       <div class="container hero-bottom"><span>独立思考 · 持续记录</span><span class="scroll-cue">向下探索</span></div>
     </section>
     <section class="intro" id="about"><div class="container intro-grid"><h2>让阅读有回声，<br>让实践留下轨迹。</h2><div><p>LumiPulse·光脉：一个仍在生长的个人网站。<strong>Paper</strong> 按照不同领域细分，收藏与解读论文；<strong>Blog</strong> 收藏我读过并觉得值得回看的blog，附上自己的阅读备注；<strong>Project</strong> 记录每天动手做的小项目；<strong>Horizon</strong> 收藏公开课、播客与访谈，记录关键内容与学习心得。</p><p class="intro-motto">真正的自由，从来不是寄托在别人身上的</p></div></div></section>
-    <section class="section" id="paper"><div class="container"><div class="section-head"><div><h2>Paper <small>按领域阅读</small></h2></div><p>先按研究领域整理，再为每篇论文留下问题与阅读线索。清单可以随着你的兴趣慢慢扩展。</p></div><div class="paper-domain-grid" id="paperDomains" role="group" aria-label="选择论文领域"></div><div class="paper-selection"><div><h3 id="paperSelectionTitle">全部论文</h3><p id="paperSelectionDescription">沿着问题与兴趣浏览收录的论文。</p></div><span class="paper-selection-mark" aria-hidden="true">↗</span></div><div class="paper-topics" id="paperTopics" role="group" aria-label="选择 AI4S 内部方向" hidden></div><div class="feature-grid paper-grid" id="paperGrid"></div></div></section>
-    <section class="section curation" id="blog"><div class="container"><div class="section-head"><div><h2>Blog <small>精选博客</small></h2></div><p>读过并想继续追问的文章，连同原文入口和自己的阅读判断，放在这里。</p></div><div class="feature-grid content-grid blog-grid"><a class="feature-card" href="blog/game-world-models.html"><div class="card-top"><span>世界模型</span><span class="card-index">01</span></div><div class="card-body"><h3>What should a game world model remember?</h3><p>值得回看：世界模型的关键不只是生成下一帧，而是让规则、对象、资源、事件与长期后果在行动后仍可查询、验证并用于规划。</p></div><div class="card-footer"><span>阅读笔记</span><span class="card-arrow">↗</span></div></a></div></div></section>
-    <section class="section" id="project"><div class="container"><div class="section-head"><div><h2>Project <small>每日小项目</small></h2></div><p>新的每日项目会从这里继续生长，记录目标、尝试、卡点和下一步。</p></div><div class="feature-grid content-grid"><article class="feature-card"><div class="card-top"><span>持续更新</span><span class="card-index">+</span></div><div class="card-body"><h3>下一次动手</h3><p>新的每日项目可以从这里继续生长。</p></div><div class="card-footer"><span>等待下一篇</span></div></article></div></div></section>
-    <section class="section curation" id="horizon"><div class="container"><div class="section-head"><div><h2>Horizon <small>视野与回声</small></h2></div><p>从公开课、播客与访谈中拓展视野，留下值得回看的片段、关键内容与自己的思考。</p></div><div class="feature-grid content-grid horizon-grid"></div></div></section>
+    <section class="section" id="paper"><div class="container"><div class="section-head"><div><h2>Paper <small>按领域阅读</small></h2></div><p>按研究领域查阅论文。阅读笔记记录方法、证据与局限，定向阅读条目保留尚待验证的问题。</p></div><div class="paper-domain-grid" id="paperDomains" role="group" aria-label="选择论文领域"></div><div class="paper-selection"><div><h3 id="paperSelectionTitle">全部论文</h3><p id="paperSelectionDescription">沿着问题与兴趣浏览收录的论文。</p></div><span class="paper-selection-mark" aria-hidden="true">↗</span></div><div class="paper-topics" id="paperTopics" role="group" aria-label="选择 AI4S 内部方向" hidden></div><div class="feature-grid paper-grid" id="paperGrid"></div></div></section>
+    <section class="section curation" id="blog"><div class="container"><div class="section-head"><div><h2>Blog <small>精选博客</small></h2></div><p>从研究者的博客和实验室手记出发。预读条目提供问题与原文入口，长篇阅读笔记另作标记。</p></div><div class="feature-grid content-grid blog-grid"><a class="feature-card" href="blog/game-world-models.html"><div class="card-top"><span>世界模型</span><span class="card-index">01</span></div><div class="card-body"><h3>What should a game world model remember?</h3><p>值得回看：世界模型的关键不只是生成下一帧，而是让规则、对象、资源、事件与长期后果在行动后仍可查询、验证并用于规划。</p></div><div class="card-footer"><span>阅读笔记</span><span class="card-arrow">↗</span></div></a></div></div></section>
+    <section class="section" id="project"><div class="container"><div class="section-head"><div><h2>Project <small>研究与实验</small></h2></div><p>从 C 语言实现到可交互的实验。每个编程项目都附有建模思路、核心代码和原程序的测试结果。</p></div><div class="feature-grid content-grid"><article class="feature-card"><div class="card-top"><span>持续更新</span><span class="card-index">+</span></div><div class="card-body"><h3>下一次动手</h3><p>新的每日项目可以从这里继续生长。</p></div><div class="card-footer"><span>等待下一篇</span></div></article></div></div></section>
+    <section class="section curation" id="horizon"><div class="container"><div class="section-head"><div><h2>Horizon <small>视野与回声</small></h2></div><p>从课程、访谈和技术演讲中选取值得追问的问题，附上原始资料与回看线索。</p></div><div class="feature-grid content-grid horizon-grid"></div></div></section>
   </main>
   <footer class="footer"><div class="container"><div class="footer-top"><div><h2>向光而行。</h2><p>LumiPulse 光脉，一处持续更新的个人研究手记</p></div><div class="footer-links"><a href="assets/egypt-credits.md">图像来源</a><a href="#top">回到顶部</a><a href="https://github.com/tseirene6" target="_blank" rel="noopener noreferrer">GitHub</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> LumiPulse</span><span>Read carefully. Make patiently. Keep moving.</span></div></div></footer>
   <svg class="flight-bird" id="flightBird" viewBox="0 0 66 24" aria-hidden="true"><path d="M0 13C15 1 25 3 35 9 45-1 53-3 66 0 51 2 45 8 34 19 25 11 17 10 0 13Z"/></svg>
@@ -94,8 +148,8 @@
     const brandFlight=document.querySelector('#brandFlight');const flightBird=document.querySelector('#flightBird');const heroArt=document.querySelector('.hero-art');let birdAnimation;
     brandFlight.addEventListener('click',()=>{if(birdAnimation)return;const start=brandFlight.getBoundingClientRect();const target=heroArt.getBoundingClientRect();const birdWidth=66;const birdHeight=24;const startX=start.left+start.width/2-birdWidth/2;const startY=start.top+start.height/2-birdHeight/2;const endX=target.left+target.width*.76-birdWidth/2;const endY=target.top+target.height*.59-birdHeight/2;const dx=endX-startX;const dy=endY-startY;const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;brandFlight.classList.add('is-flying');flightBird.style.left=`${startX}px`;flightBird.style.top=`${startY}px`;birdAnimation=flightBird.animate(reduced?[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'},{opacity:0,transform:`translate(${dx}px,${dy}px) scale(.45)`}]:[{offset:0,opacity:0,transform:'translate(0,0) rotate(-8deg) scale(.62)'},{offset:.1,opacity:1,transform:'translate(0,0) rotate(-8deg) scale(.9)'},{offset:.42,opacity:1,transform:`translate(${dx*.38}px,${dy*.12-42}px) rotate(-2deg) scale(.86)`},{offset:.76,opacity:.92,transform:`translate(${dx*.76}px,${dy*.58-32}px) rotate(5deg) scale(.68)`},{offset:1,opacity:0,transform:`translate(${dx}px,${dy}px) rotate(9deg) scale(.38)`}],{duration:reduced?500:2400,easing:'cubic-bezier(.35,.04,.18,1)',fill:'forwards'});birdAnimation.finished.finally(()=>{birdAnimation=null;flightBird.getAnimations().forEach(animation=>animation.cancel());brandFlight.classList.remove('is-flying')})});
   </script>
-  <script src="paper-data.js?v=460cdcc9dea2"></script>
-  <script src="paper.js?v=cacc667f077e"></script>
-  <script src="site-content.js?v=7d71761433a7"></script>
+  <script src="paper-data.js?v=0e5e8db0e20e"></script>
+  <script src="paper.js?v=9e7901e47182"></script>
+  <script src="site-content.js?v=8feb9981e8f6"></script>
 </body>
 </html>

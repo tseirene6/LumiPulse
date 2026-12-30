@@ -1,0 +1,55 @@
+"""Run from Windows with Python 3 and LLVM-MinGW gcc in PATH."""
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+import shutil
+import sys
+
+here = Path(__file__).resolve().parent
+def build(folder, name):
+    src = here / (name + ".c")
+    if not src.exists():
+        src = here / (name + ".c.txt")
+    shutil.copyfile(src, folder / (name + ".c"))
+    exe = folder / (name + ".exe")
+    subprocess.run(["gcc", "-std=c11", "-O2", name + ".c", "-o", str(exe), "-lshell32"], cwd=folder, check=True)
+    return str(exe)
+
+def metro(folder):
+    exe = build(folder, "basic")
+    shutil.copyfile(here / "beijing_all.txt", folder / "beijing_all.txt")
+    tests = [("1", (23,15264,8)), ("2", (27,13842,11)), ("3", (23,15264,8)), ("4 22", None), ("4 23", (23,15264,8))]
+    for mode, expected in tests:
+        run = subprocess.run([exe], cwd=folder, input=("西土城 北京南站 "+mode+"\n").encode(), capture_output=True, timeout=10)
+        out = run.stdout.decode("utf8")
+        if expected is None:
+            assert "没有满足条件的路线" in out, out
+        else:
+            assert run.returncode == 0, out
+            actual = tuple(map(int,re.findall(r"\d+",out.split("运行时间：")[-1])[:3]))
+            assert expected == actual, (expected,actual)
+        print("PASS",mode,expected)
+
+def huffman(folder):
+    exe = build(folder, "huff")
+    samples = [("BANANA BANDANA","ANA"),("北京地铁，北京地铁。","地铁"),("AAAAAA","AAA"),("ABCD"*1024,"BCD")]
+    for index,(text,word) in enumerate(samples):
+        src = folder / "demo.txt"
+        raw = text.encode()
+        src.write_bytes(raw)
+        expected = [i+1 for i in range(len(raw)) if raw.startswith(word.encode(),i)]
+        for alg in ["bm","kmp"]:
+            dst = folder / f"{index}-{alg}.huf"
+            run = subprocess.run([exe,src.name,dst.name,word,alg,"sub"],cwd=folder,capture_output=True,timeout=10,check=True)
+            out = run.stdout.decode("utf8")
+            actual = list(map(int,re.findall(r"position=(\d+)",out)))
+            assert actual == expected, (alg,index,actual[:10])
+            assert Path(str(dst)+".txt").read_bytes() == raw
+            print("PASS",alg,index,dst.stat().st_size,"bytes",re.search(r"matches=\d+ comparisons=\d+",out)[0])
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as path:
+        for task in sys.argv[1:] or ["metro","huffman"]:
+            {"metro":metro, "huffman":huffman}[task](Path(path))
+

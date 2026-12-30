@@ -1,0 +1,71 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><title>点击后的更新 · 光脉</title><body>
+<nav><a href="../index.html#project">← LumiPulse · 光脉</a><a href="timing.html">上一项 · 双球时间 →</a></nav><header><span>02　RECOMMENDATION × RSI　/　合成日志回放</span><h1>点击之后，该不该改推荐？</h1><p>一个一直偏好 A 的用户，突然连续点击了 B。把同一段点击交给三种更新规则，看看追随新兴趣的速度和误触带来的损失能否兼顾。</p></header>
+<section><figure><div class="line"><strong>24 轮 · 每轮先预测，再接收反馈</strong><output id="when"></output></div>
+<div id="tracks"></div>
+<div class="legend">蓝色 A　绿色 B　橙色下划线表示与模拟偏好不符</div>
+<label for="tick">检查某一轮<output id="round"></output></label><input type="range" id="tick" min="1" max="24" value="9">
+<figcaption id="explain"></figcaption></figure>
+<aside><h2>用户情境</h2><div class="buttons" id="cases"><button>连续误触</button><button>短期需求</button><button>长期转移</button><button>转移后回摆</button></div>
+<label for="length">初始 B 点击数<output id="count"></output></label><input type="range" min="1" max="9" id="length" value="3">
+<label for="lag">额外反馈延迟<output id="delay"></output></label><input type="range" min="0" max="5" id="lag" value="0">
+<label for="rate">临时权重保留率<output id="keep"></output></label><input type="range" min="0" max="95" step="5" id="rate" value="65">
+<small>切换情境时保留所有参数。可点击轨迹上的任意一格查看当时可见的反馈。</small></aside></section>
+<div class="line"><h2>同一份日志，三种更新方式</h2><button id="save">下载全部情境 CSV</button></div>
+<div class="scroll"><table><thead><tr><th>规则</th><th>点击命中 / 24</th><th>偏好命中 / 24</th><th>切换次数</th><th>首次跟上 B</th></tr></thead><tbody id="score"></tbody></table></div>
+<p id="finding" class="finding" aria-live="polite"></p>
+<h2>换一个情境，结论还成立吗？</h2><div class="scroll"><table><thead><tr><th>模拟偏好命中</th><th>保持</th><th>立即</th><th>限幅衰减</th></tr></thead><tbody id="compare"></tbody></table></div>
+<details open><summary>实验协议与局限</summary><p>前 6 轮用户偏好 A。从第 7 轮开始，连续误触与短期需求产生完全相同的点击序列，前者始终偏好 A，后者只在这段时间偏好 B。长期转移持续偏好 B，回摆情境在转移刚发生后插入两次 A 点击。后两种情境的初始 B 点击数控制共同前缀，长期转移不会在该段结束后停止。</p>
+<p>保持策略始终选 A。立即策略采用最近收到的点击。限幅衰减策略保留长期偏好 A，为 B 维护临时权重 w，初始为 0。每收到一个反馈，w ← clip(ρw + x, 0, 3)，点击 B 时 x = 1，点击 A 时 x = −1。仅当 w ≥ 1.5 时推荐 B。延迟 d 轮表示第 t 轮的点击最早用于 t + 1 + d 轮。首次跟上 B 统计首次偏好变为 B 到第一次正确预测 B 之间的轮数。</p>
+<p>这是固定日志上的二选一预测。模拟偏好只用于事后评估，真实点击日志通常不给出该标签。这里没有建模推荐改变曝光的过程，不能推断上线收益。三种规则都固定，尚未实现让系统根据后续收益自行改写更新规则的 RSI。</p></details><script>const $=id=>document.getElementById(id);
+function download(rows,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+
+const cases=[...$('cases').children],names=['保持','立即','限幅衰减'];let active=0,all;
+function simulate(k,n,d,r){
+ const rows=[];let w=0,last=0;
+ for(let t=0;t<24;t++){
+ const seen=t-1-d;
+ if(seen>=0){last=rows[seen].click;w=Math.max(0,Math.min(3,r*w+(last?1:-1)))}
+ const burst=t>=6&&t<6+n;
+ const truth=+(k===1?burst:k>=2&&t>=6);
+ const click=+(k<2?burst:t>=6&&!(k===3&&t>=6+n&&t<8+n));
+ rows.push({truth,click,seen,w,p:[0,last,+(w>=1.5)]})
+ }
+ return rows
+}
+const bit=x=>x?'B':'A';
+function score(rows,j){
+ const start=rows.findIndex(x=>x.truth),hit=rows.findIndex(x=>x.truth&&x.p[j]);
+ return [rows.filter(x=>x.p[j]===x.click).length,rows.filter(x=>x.p[j]===x.truth).length,rows.filter((x,i)=>i&&rows[i-1].p[j]!==x.p[j]).length,start<0?'不适用':hit<0?'未跟上':hit-start+' 轮']
+}
+function draw(){
+ const n=+$('length').value,d=+$('lag').value,r=+$('rate').value/100,i=+$('tick').value-1;
+ cases.forEach((b,k)=>b.setAttribute('aria-pressed',active===k));
+ $('count').value=n+' 次';$('delay').value=d+' 轮';$('keep').value=Math.round(100*r)+'%';
+ all=cases.map((_,k)=>simulate(k,n,d,r));const rows=all[active],a=rows[i];
+ $('when').value=cases[active].textContent;$('round').value='第 '+(i+1)+' 轮';
+ $('tracks').replaceChildren();
+ ['点击记录','模拟偏好 · 仅评估可见',...names].forEach((name,k)=>{
+ const title=document.createElement('small');title.textContent=name;
+ const track=document.createElement('div');track.className='track';
+ rows.forEach((x,j)=>{
+ const cell=document.createElement('button'),value=k===0?x.click:k===1?x.truth:x.p[k-2];
+ cell.textContent=bit(value);cell.title=name+' · 第 '+(j+1)+' 轮 · '+bit(value);
+ cell.setAttribute('aria-label',cell.title);cell.tabIndex=-1;
+ cell.className=(value?'b ':'')+(j===i?'focus ':'')+(k>=2&&value!==x.truth?'wrong':'');
+ cell.onclick=()=>{$('tick').value=j+1;draw()};track.append(cell)
+ });$('tracks').append(title,track)
+ });
+ $('explain').textContent='预测前'+(a.seen<0?'尚无反馈':'只看到第 '+(a.seen+1)+' 轮及以前的点击')+'。临时权重 '+a.w.toFixed(2)+'，限幅衰减策略推荐 '+bit(a.p[2])+'。本轮随后点击 '+bit(a.click)+'，模拟偏好为 '+bit(a.truth)+'。';
+ const tr=values=>'<tr>'+values.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ $('score').innerHTML=names.map((name,j)=>tr([name,...score(rows,j)])).join('');
+ $('compare').innerHTML=all.map((x,k)=>tr([cases[k].textContent,...names.map((_,j)=>score(x,j)[1])])).join('');
+ $('finding').textContent='连续误触和短期需求的点击完全一样。立即更新在两种情境中都命中 '+score(all[0],1)[0]+' 次点击，但分别命中 '+score(all[0],1)[1]+' 和 '+score(all[1],1)[1]+' 次模拟偏好。仅看这两条日志，无法判定这段点击的真实原因。'
+}
+cases.forEach((b,k)=>b.onclick=()=>{active=k;draw()});
+for(const id of ['length','lag','rate','tick'])$(id).oninput=draw;
+$('save').onclick=()=>{const out=[['scenario','burst','delay','retention','round','last_visible_round','weight','hold','immediate','decay','click','preference']];all.forEach((rows,k)=>rows.forEach((x,i)=>out.push([cases[k].textContent,$('length').value,$('lag').value,+$('rate').value/100,i+1,Math.max(0,x.seen+1),x.w,...x.p.map(bit),bit(x.click),bit(x.truth)])));download(out,'feedback')};draw()
+</script></body></html>
