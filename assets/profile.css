@@ -82,3 +82,4 @@ body.profile-view{background:var(--paper)}
 @media(max-width:760px){#profile .lp-intro{grid-column:1/-1}#profile #notes h2 small{display:block;margin:4px 0}#profile #notes h2{padding-bottom:12px}#profile nav{column-gap:10px}}
 
 #project .lp-code{font:14px/1.6 Consolas,monospace;background:var(--blue);color:var(--white);padding:18px;margin:16px 0;min-height:150px;white-space:pre-wrap;overflow-wrap:anywhere}#project .feature-card{min-width:0}
+@media(max-width:680px){#profile footer{flex-wrap:wrap}#profile footer a[lang=en]{order:3;width:100%;margin-top:10px;font-style:italic}}
