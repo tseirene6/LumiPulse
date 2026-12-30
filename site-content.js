@@ -32,6 +32,19 @@
     footer.append(text('span', '', item.action || (linked ? '打开 ↗' : '项目记录')));
     if (linked) footer.append(text('span', 'card-arrow', '↗'));
     element.append(top, body, footer);
+    if (kind === 'project' && ['timing','feedback'].includes(item.id)) {
+      const visual = document.createElement('img');
+      visual.src = 'assets/' + item.id + '.svg';
+      visual.alt = item.id === 'timing' ? 'A 球提前落地，B 球保持准时' : '相同的点击序列对应两种不同偏好';
+      visual.style.cssText = 'display:block;width:100%;height:auto;margin:18px 0';
+      top.after(visual);
+    }
+    if (kind === 'project' && ['metro','huffman'].includes(item.id)) {
+      const sample = text('pre','lp-code',item.id === 'metro'
+        ? 'long long t = last[e->from] + e->minutes;\nif (t <= limit && t < now[e->to]) {\n    now[e->to] = t;\n    prev[k][e->to] = id;\n}'
+        : 'if (j == m) {\n    Report(q, i + 1 - m);\n    j = pi[j - 1];\n}');
+      top.after(sample);
+    }
     return element;
   }
 
@@ -62,7 +75,7 @@
       const preset = presetCategories.find(item => item.id === category);
       return preset ? `${preset.name} / ${preset.caption}` : category;
     };
-    let selected = null;
+    let selected = kind === 'project' || categories.length === 1 ? categories[0] : null;
 
     function draw() {
       filters.replaceChildren();
@@ -106,7 +119,7 @@
     const target = document.querySelector('#horizon .horizon-grid');
     if (!target) return;
     const items = Array.isArray(content.horizon) ? content.horizon : [];
-    const presets = ['公开课', '播客', '访谈'];
+    const presets = ['公开课', '访谈'];
     const categoryOf = item => String(item.category || '其他').trim() || '其他';
     const categories = [...new Set([...presets, ...items.map(categoryOf)])];
     const filters = text('div', 'collection-filters', '');
@@ -115,7 +128,7 @@
     const state = text('p', 'collection-state', '');
     target.id = 'horizonGrid';
     target.before(filters, state);
-    let selected = null;
+    let selected = categories[0];
     function draw() {
       filters.replaceChildren();
       categories.forEach((category, index) => {
@@ -144,13 +157,13 @@
         trigger.className = 'paper-note-trigger';
         trigger.append(text('div', 'paper-note-meta', [item.creator, item.date, item.category].filter(Boolean).join(' · ')),
           text('h3', '', item.title), text('p', 'paper-question-preview', item.summary || ''),
-          text('span', 'paper-expand-label', '展开关键内容与心得 ↓'));
+          text('span', 'paper-expand-label', item.category==='公开课'?'查看学习建议 ↓':'查看资料与问题 ↓'));
         const notes = text('div', 'paper-note-details', '');
         if (item.url) {
           const link = text('a', 'text-link', '打开原始资料 ↗');
           link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; notes.append(link);
         }
-        [['关键内容', item.keyPoints], ['值得回看的片段', item.timestamps], ['我的心得', item.reflection], ['下一步', item.nextStep]].forEach(([label, value]) => {
+        [['关键内容', item.keyPoints], ['值得回看的片段', item.timestamps], ['延伸问题', item.reflection], ['练习建议', item.nextStep]].forEach(([label, value]) => {
           if (!value) return;
           const block = text('section', 'paper-note-block', '');
           const paragraph = text('p', '', Array.isArray(value) ? value.join('\n') : value);

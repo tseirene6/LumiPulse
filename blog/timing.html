@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><title>双球落地时间 · 光脉</title><body>
+<nav><a href="../index.html#project">← LumiPulse · 光脉</a><a href="feedback.html">下一项 · 点击反馈 →</a></nav><header><span>01　PHYSICAL TIME　/　受控模拟</span><h1>一段视频，两个落地时刻</h1><p>两颗球从静止开始下落。给它们各自的轨迹加上时间偏差，试试整段视频共用一个变速系数，能否同时修正两个事件。</p></header>
+<section><figure>
+<div class="line"><strong>逐帧观测</strong><output id="clock"></output></div>
+<svg viewBox="0 0 640 365" role="img" aria-label="两颗球的下落位置与接触时间轴" id="scene"></svg>
+<div class="line"><button class="primary" id="play">慢放 ½×</button><button id="prev">上一帧</button><button id="next">下一帧</button><button id="reset">回到起点</button></div>
+<input id="frame" aria-label="时间轴" type="range" min="0" value="0">
+<figcaption>空心圆为理论位置，实心圆为实际显示位置。下方竖线标出理论接触时刻，圆点标出首个触地帧。球落地后停留。</figcaption>
+</figure><aside><h2>时间扰动</h2><div class="buttons"><button id="opp">一早一晚</button><button id="single">只扰动 A</button><button id="same">同比变慢</button><button id="zero">无扰动</button></div>
+<label for="a">A · 1.8 米<output id="av"></output></label><input id="a" type="range" min="-30" max="30" value="-20">
+<label for="b">B · 3.2 米<output id="bv"></output></label><input id="b" type="range" min="-30" max="30" value="20">
+<label>采样率<select id="fps"><option>12</option><option selected>24</option><option>30</option><option>60</option></select> fps</label>
+<label for="mode">播放哪条轨迹？</label><select id="mode"><option value="0">原始扰动</option><option value="1">全局变速</option><option value="2">逐球校正 · 已知真值</option></select>
+</aside></section>
+<div class="line"><h2>接触时刻误差 · 毫秒</h2><button id="save">下载逐帧 CSV</button></div>
+<div class="scroll"><table><thead><tr><th>方法</th><th>A 偏差</th><th>B 偏差</th><th>连续 MAE</th><th>采样 MAE</th></tr></thead><tbody id="results"></tbody></table></div>
+<p id="finding" class="finding" aria-live="polite"></p>
+<details open><summary>怎么算，能说明什么？</summary><p>忽略空气阻力，球底离地高度 h，重力加速度 g = 9.81 m/s²，接触时间 T = √(2h/g)。扰动后的时间 D = T(1 + δ)。位置由 h·max(0, 1 − (t/D)²) 给出。每个时刻都从连续轨迹采样，采样率只改变读数精度。</p><p>全局校正将两段时长都乘以 c = Σ(DT) / Σ(D²)，使连续时间平方误差最小。表中另报平均绝对误差 MAE。前两列是连续偏差，负值为早到。采样误差用首个触地帧时间减去连续真值，因而完美轨迹也会有量化误差。</p><p>全局和逐球校正都能访问解析真值，后者是理想参照。这项实验只检验变速能力和测量精度。冻结视频模型尚未接入，无法据此判断模型能否自己识别或修正时间误差。</p></details>
+<script>const $=id=>document.getElementById(id);
+function download(rows,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+
+const H=[1.8,3.2],T=H.map(h=>Math.sqrt(2*h/9.81)),names=['原始扰动','全局变速','逐球理想参照'],colors=['#183f62','#a4442d'];
+let fps,tracks,c,raf,playing=false;
+const sampled=t=>Math.ceil(t*fps-1e-10)/fps;
+const height=(i,t,d)=>H[i]*Math.max(0,1-(t/d)**2);
+const err=d=>d.map((x,i)=>x-T[i]);
+const mae=d=>err(d).reduce((s,e)=>s+Math.abs(e)*500,0);
+function draw(){
+ const frame=+$('frame').value,t=frame/fps,ds=tracks[+$('mode').value],x=u=>62+u*450;
+ $('clock').textContent='第 '+frame+' 帧 · '+t.toFixed(3)+' s';
+ let s='<path d="M65 244H609" stroke="#83715b"/>';
+ for(let j=0;j<=3;j++)s+='<text x="8" y="'+(249-63*j)+'">'+j+' m</text><path d="M65 '+(244-63*j)+'h544" stroke="#cbbca6" stroke-dasharray="3 6"/>';
+ ds.forEach((d,i)=>{
+ const u=205+i*255,v=295+i*39,col=colors[i];
+ s+='<text x="'+(u-52)+'" y="21">'+(i?'B':'A')+' · '+Math.round(1000*sampled(d))+' ms</text><path stroke="'+col+'" opacity=".25" stroke-dasharray="2 5" d="M'+u+' 32V242"/>';
+ s+='<circle cx="'+u+'" cy="'+(232-height(i,t,T[i])*63)+'" r="12" fill="none" stroke="'+col+'" stroke-width="2"/><circle cx="'+u+'" cy="'+(232-height(i,t,d)*63)+'" r="11" fill="'+col+'"/>';
+ s+='<text x="24" y="'+(v+5)+'">'+(i?'B':'A')+'</text><path stroke="#b9aa95" d="M62 '+v+'h540"/><path stroke="'+col+'" stroke-width="2" d="M'+x(T[i])+' '+(v-12)+'v24"/><circle cx="'+x(sampled(d))+'" cy="'+v+'" r="6" fill="'+col+'"/>';
+ });
+ $('scene').innerHTML=s+'<path stroke="#92743c" d="M'+x(t)+' 273v79"/><text x="61" y="273">0 s</text><text x="559" y="273">1.2 s</text>';
+}
+function stop(){cancelAnimationFrame(raf);playing=false;$('play').textContent='慢放 ½×'}
+function run(){
+ stop();const D=T.map((v,i)=>v*(1+ +$(i?'b':'a').value/100));
+ c=D.reduce((s,d,i)=>s+d*T[i],0)/D.reduce((s,d)=>s+d*d,0);
+ tracks=[D,D.map(d=>c*d),T];
+ const oldTime=fps?+$('frame').value/fps:.55;fps=+$('fps').value;
+ $('frame').max=Math.floor(fps*1.2);$('frame').value=Math.round(oldTime*fps);
+ for(const k of ['a','b'])$(k+'v').value=$(k).value+'%';
+ $('results').innerHTML=tracks.map((d,i)=>'<tr><td>'+names[i]+'</td>'+[...err(d).map(e=>1000*e),mae(d),mae(d.map(sampled))].map(e=>'<td>'+e.toFixed(1)+'</td>').join('')+'</tr>').join('');
+ $('finding').textContent='全局时长系数 '+c.toFixed(3)+'，连续 MAE 从 '+mae(D).toFixed(1)+' ms 变为 '+mae(tracks[1]).toFixed(1)+' ms。'+($('a').value===$('b').value?'两颗球的相对时间偏差一致，一个系数就能恢复两个事件。':'两颗球所需的缩放比例不同，同一个系数无法让它们同时准确触地。');
+ if(+$('b').value===0&&+$('a').value!==0)$('finding').textContent='B 原本准时。全局变速把 A 的绝对误差从 '+Math.abs(err(D)[0]*1000).toFixed(1)+' 降到 '+Math.abs(err(tracks[1])[0]*1000).toFixed(1)+' ms，同时给 B 引入了 '+Math.abs(err(tracks[1])[1]*1000).toFixed(1)+' ms 的误差。';
+ draw()
+}
+for(const id of ['a','b','fps','mode'])$(id).oninput=run;
+for(const [id,a,b] of [['opp',-20,20],['single',-20,0],['same',20,20],['zero',0,0]])$(id).onclick=()=>{$('a').value=a;$('b').value=b;run()};
+$('frame').oninput=()=>{stop();draw()};
+for(const [id,n] of [['prev',-1],['next',1],['reset',-999]])$(id).onclick=()=>{stop();$('frame').value=+$('frame').value+n;draw()};
+$('play').onclick=()=>{if(playing)return stop();playing=true;$('play').textContent='暂停';const initial=$('frame').value===$('frame').max?0:+$('frame').value,start=performance.now();function tick(now){$('frame').value=initial+Math.floor((now-start)*fps/2000);draw();if($('frame').value===$('frame').max)stop();else raf=requestAnimationFrame(tick)}raf=requestAnimationFrame(tick)};
+$('save').onclick=()=>{const rows=[['fps','frame','seconds','method','ball','height_m','true_s','contact_s','observed_s']];for(let j=0;j<=+$('frame').max;j++)tracks.forEach((d,k)=>d.forEach((v,i)=>rows.push([fps,j,j/fps,names[k],i?'B':'A',height(i,j/fps,v),T[i],v,sampled(v)])));download(rows,'physical-time')};run()
+</script></body></html>

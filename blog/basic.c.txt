@@ -1,0 +1,340 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <limits.h>
+
+#define MAXV 1024
+#define MAXE 16384
+#define INF (LLONG_MAX / 4)
+
+typedef struct {
+    int from, to, minutes, meters, next;
+    char line[64];
+} Edge;
+
+static Edge edge[MAXE];
+static char station[MAXV][64];
+
+static int head[MAXV];
+static int stationCount;
+static int edgeCount;
+
+static long long dist[MAXV];
+
+static int prev[MAXV];
+static int used[MAXV];
+static int path[MAXV];
+
+static int stationId(const char *name, int create)
+{
+    int i;
+
+    for (i = 0; i < stationCount; ++i) {
+        if (strcmp(station[i], name) == 0) {
+            return i;
+        }
+    }
+
+    if (!create) {
+        return -1;
+    }
+
+    if (stationCount == MAXV) {
+        fprintf(stderr, "车站容量不足！\n");
+        exit(1);
+    }
+
+    strcpy(station[stationCount], name);
+
+    return stationCount++;
+}
+
+static int loadGraph(const char *filename)
+{
+    FILE *fp = fopen(filename, "r");
+
+    char line[64], a[64], b[64];
+    int t, m, fields, i;
+
+    if (!fp) {
+        perror(filename);
+        return 0;
+    }
+
+    stationCount = 0;
+    edgeCount = 0;
+
+    for (i = 0; i < MAXV; ++i) {
+        head[i] = -1;
+    }
+
+    /* 每行只建立一条有向边，反向行需要在文件中提供。 */
+    while ((fields = fscanf(
+                fp,
+                "%63s%63s%63s%d%d",
+                line, a, b, &t, &m
+           )) == 5) {
+        int u, v, id;
+
+        if (t <= 0 || m <= 0 || edgeCount + 1 >= MAXE) {
+            fprintf(stderr, "权值不合法或者边容量不足\n");
+            fclose(fp);
+            return 0;
+        }
+
+        u = stationId(a, 1);
+        v = stationId(b, 1);
+
+        id = ++edgeCount;
+
+        edge[id] = (Edge){u, v, t, m, head[u], ""};
+
+        strcpy(edge[id].line, line);
+
+        head[u] = id;
+    }
+
+    if (ferror(fp)) {
+        fprintf(stderr, "读取文件失败\n");
+        fclose(fp);
+        return 0;
+    }
+
+    fclose(fp);
+
+    if (fields != EOF || !edgeCount) {
+        fprintf(stderr, "数据格式错误或者文件为空\n");
+        return 0;
+    }
+
+    return 1;
+}
+
+static int dijkstra(int start, int end, int mode)
+{
+    int i, round, n = 0;
+
+    for (i = 0; i < stationCount; ++i) {
+        dist[i] = INF;
+        prev[i] = 0;
+        used[i] = 0;
+    }
+
+    dist[start] = 0;
+
+    for (round = 0; round < stationCount; ++round) {
+        int u = -1;
+        int id;
+
+        /* 每轮选择尚未确定、当前距离最小的车站。 */
+        for (i = 0; i < stationCount; ++i) {
+            if (!used[i] && (u == -1 || dist[i] < dist[u])) {
+                u = i;
+            }
+        }
+
+        if (u == -1 || dist[u] == INF) {
+            break;
+        }
+
+        used[u] = 1;
+
+        if (u == end) {
+            break;
+        }
+
+        for (id = head[u]; id != -1; id = edge[id].next) {
+            Edge *e = &edge[id];
+
+            int w = 1;
+
+            if (mode == 1) {
+                w = e->minutes;
+            }
+
+            if (mode == 2) {
+                w = e->meters;
+            }
+
+            if (dist[u] + w < dist[e->to]) {
+                dist[e->to] = dist[u] + w;
+                prev[e->to] = id;
+            }
+        }
+    }
+
+    if (dist[end] == INF) {
+        return -1;
+    }
+
+    for (i = end; i != start; i = edge[prev[i]].from) {
+        path[n++] = prev[i];
+    }
+
+    return n;
+}
+
+static int fewestWithin(int start, int end, long long limit)
+{
+    long long time[2][MAXV];
+
+    static int prev[MAXV][MAXV];
+
+    int i, k;
+
+    if (start == end) {
+        return 0;
+    }
+
+    for (i = 0; i < stationCount; i++) {
+        time[0][i] = INF;
+    }
+
+    time[0][start] = 0;
+
+    /* 第 k 层只保存恰好经过 k 个区间的最短时间。 */
+    for (k = 1; k < stationCount; k++) {
+        long long *last = time[(k - 1) % 2];
+        long long *now = time[k % 2];
+
+        for (i = 0; i < stationCount; i++) {
+            now[i] = INF;
+        }
+
+        for (int id = 1; id <= edgeCount; id++) {
+            Edge *e = &edge[id];
+
+            if (last[e->from] == INF) {
+                continue;
+            }
+
+            long long t = last[e->from] + e->minutes;
+
+            if (t <= limit && t < now[e->to]) {
+                now[e->to] = t;
+                prev[k][e->to] = id;
+            }
+        }
+
+        if (now[end] <= limit) {
+            int v = end;
+
+            for (int j = k; j > 0; j--) {
+                int id = prev[j][v];
+
+                path[k - j] = id;
+
+                v = edge[id].from;
+            }
+
+            return k;
+        }
+    }
+
+    return -1;
+}
+
+static void printRoute(int start, int n)
+{
+    int i;
+    int changes = 0;
+
+    long long minutes = 0;
+    long long meters = 0;
+
+    printf("%s", station[start]);
+
+    for (i = n - 1; i >= 0; --i) {
+        Edge *e = &edge[path[i]];
+
+        if (i == n - 1) {
+            printf("（乘%s）", e->line);
+        }
+        else if (strcmp(e->line, edge[path[i + 1]].line) != 0) {
+            printf("（换乘%s）", e->line);
+            changes++;
+        }
+
+        printf(" -> %s", station[e->to]);
+
+        minutes += e->minutes;
+        meters += e->meters;
+    }
+
+    printf(
+        "\n运行时间：%lld 分钟，距离：%lld 米，"
+        "乘车区间：%d，换乘：%d 次\n",
+        minutes, meters, n, changes
+    );
+}
+
+int main(void)
+{
+    char a[64], b[64];
+
+    int start, end;
+    int mode;
+    int n;
+
+    long long limit = 0;
+
+    if (!loadGraph("beijing_all.txt")) {
+        return 1;
+    }
+
+    printf(
+        "已读入 %d 个车站、%d 条有向边。\n",
+        stationCount, edgeCount
+    );
+
+    printf("请输入起点站和终点站：\n");
+
+    if (scanf("%63s%63s", a, b) != 2) {
+        printf("站名输入错误\n");
+        return 1;
+    }
+
+    printf("请选择规划模式：\n");
+    printf("1 最短时间\n");
+    printf("2 最短距离\n");
+    printf("3 最少站数\n");
+    printf("4 限时最少站数\n");
+
+    if (scanf("%d", &mode) != 1 || mode < 1 || mode > 4) {
+        printf("规划模式不合法\n");
+        return 1;
+    }
+
+    start = stationId(a, 0);
+    end = stationId(b, 0);
+
+    if (start < 0 || end < 0) {
+        printf("站名不存在\n");
+        return 1;
+    }
+
+    if (mode == 4) {
+        printf("请输入时间上限，单位为分钟：\n");
+
+        if (scanf("%lld", &limit) != 1 ||
+            limit < 0 ||
+            limit >= INF) {
+            printf("时间上限不合法\n");
+            return 1;
+        }
+
+        n = fewestWithin(start, end, limit);
+    }
+    else {
+        n = dijkstra(start, end, mode);
+    }
+
+    if (n < 0) {
+        printf("没有满足条件的路线\n");
+        return 0;
+    }
+
+    printRoute(start, n);
+
+    return 0;
+}
